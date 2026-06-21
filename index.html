@@ -157,3 +157,75 @@
                 buttonElement.className = "w-full text-left p-3.5 bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-lg text-sm text-slate-300 transition focus:outline-none";
                 buttonElement.innerText = optionText;
                 buttonElement.onclick = () => registerOptionSelection(elementIndex, buttonElement);
+
+              optionsContainer.appendChild(buttonElement);
+});
+// Re-lock the progression controls until user evaluates choices
+const actionBtn = document.getElementById('next-action-btn');
+actionBtn.disabled = true;
+actionBtn.innerText = "Select an Answer";
+actionBtn.className = "px-5 py-2.5 bg-slate-800 text-slate-500 font-bold rounded-lg cursor-not-allowed text-sm transition";
+}
+// EVENT LOGIC RESPONSE MONITOR
+function registerOptionSelection(selectedIndex, clickedButtonReference) {
+const currentItem = testQuestionsCollection[currentQuestionPointerIndex];
+const allOptionButtons = document.getElementById('options-list-container').children;
+// Immediately disconnect evaluation triggers to block malicious click sequences
+for (let btn of allOptionButtons) {
+btn.disabled = true;
+btn.classList.remove('hover:border-slate-700');
+}
+const isSelectionCorrect = (selectedIndex === currentItem.correct_option);
+if (isSelectionCorrect) {
+runningTotalCorrectAnswersCount++;
+clickedButtonReference.className = "w-full text-left p-3.5 bg-emerald-950/40 border border-emerald-500 text-emerald-300 rounded-lg text-sm font-semibold transition";
+} else {
+clickedButtonReference.className = "w-full text-left p-3.5 bg-rose-950/40 border border-rose-500 text-rose-300 rounded-lg text-sm font-semibold transition";
+// Highlight the correct answer index to maximize training value
+allOptionButtons[currentItem.correct_option].className = "w-full text-left p-3.5 bg-emerald-950/20 border border-emerald-500/50 text-emerald-400 rounded-lg text-sm transition";
+}
+// Unlock execution routing logic engine controls
+const actionBtn = document.getElementById('next-action-btn');
+actionBtn.disabled = false;
+actionBtn.innerText = (currentQuestionPointerIndex + 1 < testQuestionsCollection.length) ? "Continue Exam" : "Finish Evaluation";
+actionBtn.className = "px-5 py-2.5 bg-amber-500 text-slate-950 font-bold rounded-lg hover:bg-amber-400 transition text-sm cursor-pointer";
+}
+// CONTROL ROUTER ITERATION CONTROLLER
+function advanceToNextQuestion() {
+currentQuestionPointerIndex++;
+if (currentQuestionPointerIndex < testQuestionsCollection.length) {
+renderActiveQuestionState();
+} else {
+calculateAndRenderFinalMetrics();
+}
+}
+// SCORE PROCESSING AND PERSISTENCE CALL HOOKS
+function calculateAndRenderFinalMetrics() {
+document.getElementById('quiz-screen').classList.add('hidden');
+document.getElementById('results-screen').classList.remove('hidden');
+const scoreRawPercentage = Math.round((runningTotalCorrectAnswersCount / testQuestionsCollection.length) * 100);
+const userPassedTheExam = (scoreRawPercentage >= 80);
+document.getElementById('score-percentage-display').innerText = ${scoreRawPercentage}%;
+if (userPassedTheExam) {
+document.getElementById('badge-status-icon').innerText = "🏆";
+document.getElementById('results-headline-text').innerText = "Exam Passed!";
+document.getElementById('results-headline-text').className = "text-2xl font-black text-emerald-400";
+document.getElementById('results-subheading-text').innerText = "You have verified professional operational standards.";
+} else {
+document.getElementById('badge-status-icon').innerText = "❌";
+document.getElementById('results-headline-text').innerText = "Review Recommended";
+document.getElementById('results-headline-text').className = "text-2xl font-black text-rose-400";
+document.getElementById('results-subheading-text').innerText = "Score is below the required 80% benchmark.";
+}
+// Production Pipeline Extension Point for tracking to Supabase mock_exam_attempts
+if (supabaseClientInstance) {
+// Future integration loop hooks can write record values back here safely via API
+console.log(Writing test score telemetry packet tracking: ${scoreRawPercentage}% to Supabase cloud clusters.);
+}
+}
+function reloadExamSimulation() {
+document.getElementById('results-screen').classList.add('hidden');
+document.getElementById('setup-screen').classList.remove('hidden');
+}
+
+

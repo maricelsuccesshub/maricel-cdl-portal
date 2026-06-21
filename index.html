@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CDL Mock Exam Simulator</title>
+    <!-- Tailwind CSS for modern, high-conversion UI architecture -->
+    <script src="https://tailwindcss.com"></script>
+    <!-- Official Supabase JS SDK Client Integration -->
+    <script src="https://jsdelivr.net"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans antialiased min-h-screen">
+
+    <!-- Header Navigation Bar Area -->
+    <header class="border-b border-slate-800 bg-slate-950/50 backdrop-blur sticky top-0 z-40 px-4 py-3 flex justify-between items-center">
+        <h1 class="text-xl font-black tracking-wider text-amber-500">MARICEL EXAM SIMULATOR</h1>
+        <span class="text-xs bg-slate-800 text-slate-400 font-mono px-2 py-1 rounded">Module 2: Testing Engine</span>
+    </header>
+
+    <!-- Main Workspace Application Engine Container -->
+    <main class="max-w-3xl mx-auto p-4 space-y-6 pt-8 pb-24">
+        
+        <!-- Interactive Category Configuration Screen -->
+        <section id="setup-screen" class="bg-slate-950 p-6 rounded-xl border border-slate-800 space-y-4">
+            <div>
+                <h2 class="text-xl font-bold text-slate-200">Select Practice Endorsement</h2>
+                <p class="text-sm text-slate-400">Choose your specific exam module below to begin a randomized test simulation.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                <button onclick="startTestSimulation('General Knowledge')" class="p-4 bg-slate-900 border border-slate-800 rounded-xl text-left hover:border-amber-500 transition group flex flex-col justify-between h-28">
+                    <span class="font-bold text-slate-200 group-hover:text-amber-400 transition">General Knowledge</span>
+                    <span class="text-xs text-slate-500">Core requirements for basic commercial operation.</span>
+                </button>
+                <button onclick="startTestSimulation('Air Brakes')" class="p-4 bg-slate-900 border border-slate-800 rounded-xl text-left hover:border-amber-500 transition group flex flex-col justify-between h-28">
+                    <span class="font-bold text-slate-200 group-hover:text-amber-400 transition">Air Brakes</span>
+                    <span class="text-xs text-slate-500">Required endorsement for vehicles with air-powered braking.</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Active Testing Screen Display Canvas (Hidden Initially) -->
+        <section id="quiz-screen" class="hidden bg-slate-950 p-6 rounded-xl border border-slate-800 space-y-6">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <span id="current-category-label" class="text-sm font-bold text-amber-500 uppercase tracking-wider">Exam Category</span>
+                <span id="progress-tracker-text" class="text-xs font-mono text-slate-400">Question 1 of 10</span>
+            </div>
+            
+            <div class="space-y-4">
+                <h3 id="question-text-target" class="text-lg font-semibold text-slate-200 leading-relaxed">Loading question text template...</h3>
+                <div id="options-list-container" class="grid grid-cols-1 gap-2.5">
+                    <!-- Option buttons will be injected programmatically via javascript -->
+                </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800 flex justify-end">
+                <button id="next-action-btn" onclick="advanceToNextQuestion()" disabled class="px-5 py-2.5 bg-slate-800 text-slate-500 font-bold rounded-lg cursor-not-allowed text-sm transition">Select an Answer</button>
+            </div>
+        </section>
+
+        <!-- Metrics Evaluation Summary Matrix (Hidden Initially) -->
+        <section id="results-screen" class="hidden bg-slate-950 p-6 rounded-xl border border-slate-800 text-center space-y-6 max-w-md mx-auto">
+            <div>
+                <span id="badge-status-icon" class="text-6xl block mb-2">🎉</span>
+                <h2 id="results-headline-text" class="text-2xl font-black">Test Complete!</h2>
+                <p id="results-subheading-text" class="text-sm text-slate-400 mt-1">Evaluation calculations processed.</p>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl inline-block px-8">
+                <span class="text-xs text-slate-500 uppercase font-bold tracking-wider block">Final Score Metric</span>
+                <span id="score-percentage-display" class="text-4xl font-black font-mono text-amber-400">0%</span>
+            </div>
+
+            <p id="results-feedback-explanation" class="text-sm text-slate-300 max-w-xs mx-auto leading-relaxed">Passing standard for official commercial driver testing modules requires a score of 80% or greater.</p>
+
+            <button onclick="reloadExamSimulation()" class="w-full py-3 bg-amber-500 text-slate-950 font-bold rounded-lg hover:bg-amber-400 transition text-sm">Return to Menu</button>
+        </section>
+
+    </main>
+
+    <!-- Core Interactive Script Runtime Routine -->
+    <script>
+        // CONFIGURATION PARAMETERS MATRIX
+        const APP_CONFIG = {
+            supabaseUrl: "YOUR_SUPABASE_PROJECT_URL",
+            supabaseKey: "YOUR_SUPABASE_ANON_KEY"
+        };
+
+        // STATIC HARDCODED IMMUTABLE MOCK QUESTION BANK SCHEMA 
+        // This ensures the site runs seamlessly even if database connection keys are not yet connected
+        const LOCAL_QUESTION_DATASET = [
+            {
+                category: "General Knowledge",
+                question_text: "What is the minimum depth required for the tread on front tires of a commercial motor vehicle?",
+                options: ["2/32 of an inch", "4/32 of an inch", "6/32 of an inch", "No federal limit"],
+                correct_option: 1,
+                explanation: "Federal Motor Carrier Safety Regulations require a minimum tread depth of 4/32 of an inch on steering axle tires, and 2/32 on all other tires."
+            },
+            {
+                category: "General Knowledge",
+                question_text: "Why should you turn on your hazard lights when parking on the shoulder of a public highway?",
+                options: ["To preserve battery longevity", "To signal an intentional lane exit change", "To warn other passing drivers of a stationary hazard", "To fulfill local city parking permits"],
+                correct_option: 2,
+                explanation: "Hazard warning lights protect your position by providing immediate visual notification to oncoming or approaching motorists."
+            },
+            {
+                category: "Air Brakes",
+                question_text: "At what pressure measurement should the low air pressure warning device engage?",
+                options: ["Exactly 100 PSI", "Must activate before pressure drops below 60 PSI", "Exactly 45 PSI", "When the compressor cuts out entirely"],
+                correct_option: 1,
+                explanation: "The low air pressure warning indicator is legally mandated to sound or illuminate before air storage reservoirs fall below 60 PSI."
+            }
+        ];
+
+        // GLOBAL APPLICATION INSTANCE TRACKING STATE
+        let supabaseClientInstance = null;
+        let testQuestionsCollection = [];
+        let currentQuestionPointerIndex = 0;
+        let runningTotalCorrectAnswersCount = 0;
+        let designatedActiveCategory = "";
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (APP_CONFIG.supabaseUrl !== "YOUR_SUPABASE_PROJECT_URL") {
+                supabaseClientInstance = supabase.createClient(APP_CONFIG.supabaseUrl, APP_CONFIG.supabaseKey);
+            }
+        });
+
+        // SIMULATION EXECUTION START ROUTINE
+        function startTestSimulation(category) {
+            designatedActiveCategory = category;
+            currentQuestionPointerIndex = 0;
+            runningTotalCorrectAnswersCount = 0;
+
+            // Filter relevant data fields cleanly using functional paradigms
+            testQuestionsCollection = LOCAL_QUESTION_DATASET.filter(item => item.category === category);
+
+            // Interface Visibility Switch Controls
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('results-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+
+            renderActiveQuestionState();
+        }
+
+        // PRESENTATION LAYER DATA BINDING VIEW ENGINE
+        function renderActiveQuestionState() {
+            const currentItem = testQuestionsCollection[currentQuestionPointerIndex];
+            
+            document.getElementById('current-category-label').innerText = designatedActiveCategory;
+            document.getElementById('progress-tracker-text').innerText = `Question ${currentQuestionPointerIndex + 1} of ${testQuestionsCollection.length}`;
+            document.getElementById('question-text-target').innerText = currentItem.question_text;
+
+            const optionsContainer = document.getElementById('options-list-container');
+            optionsContainer.innerHTML = ''; // Safely clear obsolete layout bindings
+
+            currentItem.options.forEach((optionText, elementIndex) => {
+                const buttonElement = document.createElement('button');
+                buttonElement.className = "w-full text-left p-3.5 bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-lg text-sm text-slate-300 transition focus:outline-none";
+                buttonElement.innerText = optionText;
+                buttonElement.onclick = () => registerOptionSelection(elementIndex, buttonElement);
